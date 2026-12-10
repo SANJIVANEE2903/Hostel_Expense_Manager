@@ -1,0 +1,26 @@
+// Kharcha Split — Firestore security rules (Version 2: online sync)
+// Paste into Firebase console → Firestore Database → Rules → Publish.
+//
+// - Only signed-in app users (anonymous login) can read or write.
+// - A group can only be opened by its exact 8-character invite code.
+//   Listing / searching all groups is not allowed, so the code acts
+//   like a password for the group.
+// - Groups cannot be deleted from the app, and size is limited.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /groups/{code} {
+      allow get: if request.auth != null
+                 && code.matches('^[A-Z2-9]{8}$');
+
+      allow create, update: if request.auth != null
+                 && code.matches('^[A-Z2-9]{8}$')
+                 && request.resource.data.keys().hasOnly(['json', 'v', 'updatedAt'])
+                 && request.resource.data.json is string
+                 && request.resource.data.json.size() < 900000;
+
+      allow list, delete: if false;
+    }
+  }
+}
